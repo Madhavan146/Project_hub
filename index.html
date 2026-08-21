@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROJ.HUB | Academic Project Archive</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Three.js Library for 3D Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+   
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            blue: '#2563eb',
+                            hover: '#1d4ed8',
+                            light: '#eff6ff',
+                            dark: '#0f172a'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafafa;
+            color: #0f172a;
+        }
+        .mono-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.70rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .glass-header {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+        }
+        .card-hover {
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.08);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        /* Hero Background Ambient Glow & Visual Layout */
+        .hero-bg-container {
+            position: relative;
+            background: radial-gradient(circle at 75% 50%, rgba(147, 51, 234, 0.12) 0%, rgba(99, 102, 241, 0.05) 40%, transparent 70%);
+        }
+        #hero-3d-canvas {
+            width: 100%;
+            height: 450px;
+            outline: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-blue-100 selection:text-blue-700">
+
+    <!-- TOP NAVIGATION HEADER -->
+    <header class="sticky top-0 z-40 w-full glass-header border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+           
+            <!-- Logo -->
+            <div class="flex items-center gap-8">
+                <a href="#" onclick="navigateTo('home')" class="flex items-center">
+                    <span class="border-2 border-black px-2.5 py-1 font-extrabold tracking-tighter text-lg font-mono bg-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                        PROJ.HUB
+                    </span>
+                </a>
+               
+                <!-- Desktop Navigation -->
+                <nav class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-600">
+                    <button onclick="navigateTo('explore')" class="hover:text-black transition-colors">Explore</button>
+                    <button onclick="navigateTo('domains')" class="hover:text-black transition-colors">Domains</button>
+                    <button onclick="navigateTo('explore')" class="hover:text-black transition-colors">Academic Years</button>
+                    <button onclick="navigateTo('about')" class="hover:text-black transition-colors">About</button>
+                </nav>
+            </div>
+
+            <!-- Right Controls / User State -->
+            <div class="flex items-center space-x-4">
+                <div class="hidden lg:flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-medium">
+                    <span class="px-2 text-slate-400">Role:</span>
+                    <button id="role-guest" onclick="switchRole('guest')" class="px-2 py-1 rounded bg-white shadow-sm font-semibold text-slate-800">Guest</button>
+                    <button id="role-student" onclick="switchRole('student')" class="px-2 py-1 rounded text-slate-600 hover:text-black">Student</button>
+                    <button id="role-admin" onclick="switchRole('admin')" class="px-2 py-1 rounded text-slate-600 hover:text-black">Admin</button>
+                </div>
+
+                <div id="auth-buttons" class="flex items-center space-x-3">
+                    <button onclick="openModal('auth-modal')" class="text-sm font-medium text-slate-700 hover:text-black px-3 py-2">Log in</button>
+                    <button onclick="openModal('submit-modal')" class="bg-black hover:bg-slate-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-all shadow-sm">
+                        Submit Project
+                    </button>
+                </div>
+
+                <button id="admin-nav-btn" onclick="navigateTo('admin')" class="hidden bg-purple-50 text-purple-700 border border-purple-200 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-purple-100 flex items-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i> Admin Panel
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN ROUTED VIEW CONTAINER -->
+    <main id="main-content" class="flex-grow">
+        <!-- Content will be injected dynamically via JS -->
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
+                <div>
+                    <div class="border-2 border-black inline-block px-2.5 py-1 font-extrabold tracking-tighter text-sm font-mono bg-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] mb-3">
+                        PROJ.HUB
+                    </div>
+                    <p class="text-sm text-slate-500 max-w-sm">
+                        A shared archive of final-year work, built so every batch can learn from the one before it.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-2 gap-12">
+                    <div>
+                        <h4 class="mono-tag text-slate-400 mb-3 font-semibold">Platform</h4>
+                        <ul class="space-y-2 text-sm text-slate-600">
+                            <li><a href="#" onclick="navigateTo('explore')" class="hover:text-black">All Projects</a></li>
+                            <li><a href="#" onclick="navigateTo('domains')" class="hover:text-black">Domain Map</a></li>
+                            <li><a href="#" onclick="openModal('submit-modal')" class="hover:text-black">Submit Work</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="mono-tag text-slate-400 mb-3 font-semibold">Institutional</h4>
+                        <ul class="space-y-2 text-sm text-slate-600">
+                            <li><a href="#" onclick="navigateTo('about')" class="hover:text-black">About Platform</a></li>
+                            <li><a href="#" class="hover:text-black">Academic Years</a></li>
+                            <li><a href="#" onclick="openModal('auth-modal')" class="hover:text-black">Student Access</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-slate-100 mt-10 pt-6 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-400 gap-4">
+                <p>&copy; 2026 Project Hub. Built for engineering excellence.</p>
+                <p class="mono-tag">Class of 2026 Showcase Edition</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: AUTHENTICATION -->
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-6 sm:p-8 relative">
+            <button onclick="closeModal('auth-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-black">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+           
+            <div id="auth-login-view">
+                <div class="text-center mb-6">
+                    <span class="mono-tag text-blue-600 font-bold">Student Portal</span>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1">Welcome back</h3>
+                    <p class="text-sm text-slate-500">Sign in to access your saved projects</p>
+                </div>
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">College Email</label>
+                        <input type="email" required placeholder="student@college.edu" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Password</label>
+                        <input type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                    <button type="submit" class="w-full bg-black hover:bg-slate-800 text-white font-medium py-2.5 rounded-lg text-sm transition-colors">Sign In</button>
+                </form>
+                <div class="mt-6 text-center text-xs text-slate-500">
+                    Don't have an account? <button onclick="toggleAuthView('register')" class="text-blue-600 font-semibold hover:underline">Register here</button>
+                </div>
+            </div>
+
+            <div id="auth-register-view" class="hidden">
+                <div class="text-center mb-6">
+                    <span class="mono-tag text-blue-600 font-bold">New Account</span>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1">Join Project Hub</h3>
+                    <p class="text-sm text-slate-500">Share & discover major academic work</p>
+                </div>
+                <form onsubmit="handleLogin(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Full Name</label>
+                        <input type="text" required placeholder="Madhavan M" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">College / Institution</label>
+                        <input type="text" required placeholder="Engineering College" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Department</label>
+                            <input type="text" required placeholder="CSE" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Academic Year</label>
+                            <select class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                <option>2025-2026</option>
+                                <option>2024-2025</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Password</label>
+                        <input type="password" required placeholder="••••••••" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                    <button type="submit" class="w-full bg-black hover:bg-slate-800 text-white font-medium py-2.5 rounded-lg text-sm transition-colors mt-2">Create Student Account</button>
+                </form>
+                <div class="mt-4 text-center text-xs text-slate-500">
+                    Already registered? <button onclick="toggleAuthView('login')" class="text-blue-600 font-semibold hover:underline">Log in</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: PROJECT DETAIL VIEW -->
+    <div id="project-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl overflow-hidden my-8 relative max-h-[90vh] flex flex-col">
+            <button onclick="closeModal('project-modal')" class="absolute top-4 right-4 z-10 bg-white/80 backdrop-blur hover:bg-white text-slate-700 p-2 rounded-full shadow">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div id="project-modal-content" class="overflow-y-auto custom-scrollbar p-6 sm:p-8 space-y-8">
+                <!-- Dynamically Populated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: SUBMIT PROJECT FORM -->
+    <div id="submit-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl p-6 sm:p-8 relative">
+            <button onclick="closeModal('submit-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-black">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="mb-6">
+                <span class="mono-tag text-blue-600 font-bold">Contribution Wizard</span>
+                <h3 class="text-2xl font-bold text-slate-900">Submit Senior Project</h3>
+                <div class="w-full bg-slate-100 h-1.5 rounded-full mt-4 overflow-hidden">
+                    <div id="submit-progress" class="bg-blue-600 h-full w-1/3 transition-all duration-300"></div>
+                </div>
+            </div>
+
+            <form id="submission-form" onsubmit="handleProjectSubmit(event)">
+                <div id="step-1" class="form-step space-y-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Step 1: Project Identity</h4>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Project Title</label>
+                        <input id="sub-title" type="text" required placeholder="e.g., AI-Powered Medical Diagnostics" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Domain</label>
+                            <select id="sub-domain" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                                <option>Artificial Intelligence</option>
+                                <option>Web Development</option>
+                                <option>Data Analytics</option>
+                                <option>Cloud Computing</option>
+                                <option>IoT</option>
+                                <option>Mobile Development</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Academic Year</label>
+                            <select id="sub-year" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                                <option>2025-26</option>
+                                <option>2024-25</option>
+                                <option>2023-24</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="button" onclick="nextStep(2)" class="w-full bg-black text-white py-2.5 rounded-lg text-sm font-medium mt-4">Continue to Details &rarr;</button>
+                </div>
+
+                <div id="step-2" class="form-step hidden space-y-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Step 2: Technical Summary</h4>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Short Description</label>
+                        <input id="sub-desc" type="text" required placeholder="1-2 sentences summarizing the project impact" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Technologies Used (Comma Separated)</label>
+                        <input id="sub-tech" type="text" required placeholder="React, Node.js, Python, TensorFlow" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="nextStep(1)" class="w-1/3 bg-slate-100 text-slate-700 py-2.5 rounded-lg text-sm font-medium">Back</button>
+                        <button type="button" onclick="nextStep(3)" class="w-2/3 bg-black text-white py-2.5 rounded-lg text-sm font-medium">Continue to Team &rarr;</button>
+                    </div>
+                </div>
+
+                <div id="step-3" class="form-step hidden space-y-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Step 3: Team & Guide</h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Team Lead Name</label>
+                            <input id="sub-lead" type="text" required placeholder="Lead Student Name" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Team Size</label>
+                            <input id="sub-size" type="number" value="3" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Project Guide / Mentor</label>
+                        <input id="sub-guide" type="text" required placeholder="Dr. Department Professor" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="nextStep(2)" class="w-1/3 bg-slate-100 text-slate-700 py-2.5 rounded-lg text-sm font-medium">Back</button>
+                        <button type="submit" class="w-2/3 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-medium">Submit For Verification</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT APPLICATION CORE -->
+    <script>
+        // MOCK DATA STORE
+        const initialProjects = [
+            {
+                id: "proj-1",
+                title: "Sahayak: Campus Accessibility App",
+                domain: "Mobile Development",
+                academicYear: "2024-25",
+                shortDescription: "Navigation and assistance app for students with mobility and vision impairments.",
+                fullDescription: "Sahayak provides indoor and outdoor routing across complex university campuses utilizing augmented reality markers and accessible audio alerts.",
+                technologies: ["Flutter", "Dart", "Firebase", "Mapbox"],
+                teamCount: 3,
+                teamLead: "Ananya R.",
+                guide: "Dr. K. S. Venkatesh",
+                status: "Approved",
+                coverImage: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=800&q=80",
+                github: "https://github.com",
+                demo: "https://demo.com"
+            },
+            {
+                id: "proj-2",
+                title: "MediVision: Retinal Screening Assistant",
+                domain: "Machine Learning",
+                academicYear: "2024-25",
+                shortDescription: "Detects early diabetic retinopathy from fundus images with an explainable CNN pipeline.",
+                fullDescription: "MediVision assists rural clinicians by offering automated binary severity grading of retinal fundus photographs paired with visual heatmaps.",
+                technologies: ["Python", "TensorFlow", "Flask", "Docker"],
+                teamCount: 2,
+                teamLead: "Ibrahim Khan",
+                guide: "Dr. Aris Thorne",
+                status: "Approved",
+                coverImage: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80",
+                github: "https://github.com",
+                demo: ""
+            },
+            {
+                id: "proj-3",
+                title: "EcoSync Smart Energy Grid",
+                domain: "IoT",
+                academicYear: "2022-23",
+                shortDescription: "Adaptive power distribution using edge sensors, cutting campus electricity waste by 18%.",
+                fullDescription: "Deployed across department blocks, EcoSync dynamically load-balances high-consumption laboratory equipment during peak energy hours.",
+                technologies: ["C++", "MQTT", "ESP32", "Node.js"],
+                teamCount: 2,
+                teamLead: "Prakash M.",
+                guide: "Prof. S. Ranganathan",
+                status: "Approved",
+                coverImage: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80",
+                github: "https://github.com",
+                demo: "https://demo.com"
+            }
+        ];
+
+        const domainsList = [
+            { name: "Web Development", count: 1, desc: "Full-stack platforms, portals and modern web apps." },
+            { name: "Artificial Intelligence", count: 2, desc: "Vision, NLP and intelligent agent systems." },
+            { name: "Machine Learning", count: 1, desc: "Predictive models, forecasting and recommenders." },
+            { name: "Data Analytics", count: 2, desc: "Pipelines, dashboards and decision intelligence." },
+            { name: "Cloud Computing", count: 1, desc: "Distributed, serverless and container-native systems." },
+            { name: "IoT", count: 1, desc: "Embedded hardware, sensor networks and edge nodes." }
+        ];
+
+        let projectsData = JSON.parse(localStorage.getItem('projhub_data')) || initialProjects;
+        let currentUserRole = 'guest';
+        let activeDomainFilter = 'All';
+        let searchQuery = '';
+        let animationFrameId = null;
+
+        function saveData() {
+            localStorage.setItem('projhub_data', JSON.stringify(projectsData));
+        }
+
+        function navigateTo(viewName) {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+
+            const container = document.getElementById('main-content');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (viewName === 'home') {
+                container.innerHTML = renderHomeView();
+                initThreeJSAnimation();
+            } else if (viewName === 'explore') {
+                container.innerHTML = renderExploreView();
+            } else if (viewName === 'domains') {
+                container.innerHTML = renderDomainsView();
+            } else if (viewName === 'about') {
+                container.innerHTML = renderAboutView();
+            } else if (viewName === 'admin') {
+                container.innerHTML = renderAdminView();
+            }
+            lucide.createIcons();
+        }
+
+        // THREE.JS 3D ROBOT/NODE ANIMATION
+        function initThreeJSAnimation() {
+            const canvasContainer = document.getElementById('hero-3d-canvas');
+            if (!canvasContainer) return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, canvasContainer.clientWidth / canvasContainer.clientHeight, 0.1, 1000);
+            camera.position.z = 6;
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            canvasContainer.appendChild(renderer.domElement);
+
+            // Center Outer Wireframe Sphere
+            const outerGeo = new THREE.IcosahedronGeometry(1.8, 2);
+            const outerMat = new THREE.MeshBasicMaterial({ color: 0x9333ea, wireframe: true, transparent: true, opacity: 0.35 });
+            const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+            scene.add(outerMesh);
+
+            // Inner Core Mesh
+            const innerGeo = new THREE.IcosahedronGeometry(1.1, 1);
+            const innerMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.2, metalness: 0.8, flatShading: true });
+            const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+            scene.add(innerMesh);
+
+            // Surrounding Floating Particles
+            const particlesGeo = new THREE.BufferGeometry();
+            const particleCount = 65;
+            const posArray = new Float32Array(particleCount * 3);
+
+            for(let i = 0; i < particleCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 7;
+            }
+
+            particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            const particleMat = new THREE.PointsMaterial({ size: 0.04, color: 0x9333ea, transparent: true, opacity: 0.8 });
+            const particleSystem = new THREE.Points(particlesGeo, particleMat);
+            scene.add(particleSystem);
+
+            // Lighting setup
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            const pointLight = new THREE.PointLight(0xa855f7, 2, 50);
+            pointLight.position.set(5, 5, 5);
+            scene.add(pointLight);
+
+            // Interactive mouse movement tracking
+            let mouseX = 0, mouseY = 0;
+            const onMouseMove = (e) => {
+                const rect = canvasContainer.getBoundingClientRect();
+                mouseX = ((e.clientX - rect.left) / canvasContainer.clientWidth) * 2 - 1;
+                mouseY = -((e.clientY - rect.top) / canvasContainer.clientHeight) * 2 + 1;
+            };
+            window.addEventListener('mousemove', onMouseMove);
+
+            // Render loop
+            function animate() {
+                animationFrameId = requestAnimationFrame(animate);
+
+                outerMesh.rotation.y += 0.003;
+                outerMesh.rotation.x += 0.002;
+
+                innerMesh.rotation.y -= 0.005;
+                innerMesh.rotation.z += 0.003;
+
+                particleSystem.rotation.y += 0.001;
+
+                // Subtle smooth camera follow cursor
+                camera.position.x += (mouseX * 0.5 - camera.position.x) * 0.05;
+                camera.position.y += (mouseY * 0.5 - camera.position.y) * 0.05;
+                camera.lookAt(scene.position);
+
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Handle Resize
+            window.addEventListener('resize', () => {
+                if (!canvasContainer) return;
+                camera.aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+            });
+        }
+
+        function renderHomeView() {
+            const approvedProjects = projectsData.filter(p => p.status === 'Approved').slice(0, 3);
+            return `
+                <section class="hero-bg-container overflow-hidden">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20 relative">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                           
+                            <div class="lg:col-span-7 text-center lg:text-left z-10">
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 mb-8">
+                                    <span class="mono-tag text-blue-600 font-bold">Class of 2026 Showcase</span>
+                                </div>
+                               
+                                <h1 class="text-5xl sm:text-7xl font-extrabold tracking-tight text-slate-900 mb-6 leading-none">
+                                    Discover. Explore.<br>
+                                    <span class="text-blue-600">Build.</span>
+                                </h1>
+                               
+                                <p class="max-w-2xl mx-auto lg:mx-0 text-lg text-slate-600 mb-10 leading-relaxed">
+                                    The archive of undergraduate engineering excellence. Study what previous batches built, understand the stacks they used, and start your own final-year project with a head start.
+                                </p>
+
+                                <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+                                    <button onclick="navigateTo('explore')" class="w-full sm:w-auto px-8 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-blue-500/20 transition-all">
+                                        Explore Projects
+                                    </button>
+                                    <button onclick="openModal('submit-modal')" class="w-full sm:w-auto px-8 py-3.5 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl border border-slate-200 transition-all">
+                                        Submit Project
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Real-time Interactive 3D Canvas -->
+                            <div class="lg:col-span-5 flex justify-center lg:justify-end relative mt-8 lg:mt-0">
+                                <div id="hero-3d-canvas" class="flex justify-center items-center"></div>
+                            </div>
+
+                        </div>
+                    </div>
+                </section>
+
+                <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-200/60">
+                    <div class="flex justify-between items-end mb-8">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-900">Project Domains</h2>
+                            <p class="text-sm text-slate-500">Technical tracks with documented student work.</p>
+                        </div>
+                        <button onclick="navigateTo('domains')" class="mono-tag text-blue-600 font-bold flex items-center gap-1 hover:underline">
+                            All Domains &rarr;
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${domainsList.slice(0, 6).map(d => `
+                            <div onclick="filterByDomain('${d.name}')" class="p-5 rounded-2xl bg-white border border-slate-200/80 card-hover cursor-pointer flex flex-col justify-between h-36">
+                                <div class="flex justify-between items-start">
+                                    <span class="mono-tag text-blue-600 font-semibold">${d.name}</span>
+                                    <span class="text-xs text-slate-400 font-mono">${d.count} projects</span>
+                                </div>
+                                <p class="text-xs text-slate-500 line-clamp-2">${d.desc}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </section>
+
+                <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                    <h2 class="text-2xl font-bold text-slate-900 mb-6">Recent Additions</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        ${approvedProjects.map(p => renderProjectCard(p)).join('')}
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderExploreView() {
+            let filtered = projectsData.filter(p => p.status === 'Approved');
+            if (activeDomainFilter !== 'All') {
+                filtered = filtered.filter(p => p.domain === activeDomainFilter);
+            }
+            if (searchQuery) {
+                filtered = filtered.filter(p =>
+                    p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    p.technologies.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()))
+                );
+            }
+
+            return `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                    <div class="mb-8">
+                        <h1 class="text-3xl font-extrabold text-slate-900">Explore Projects</h1>
+                        <p class="text-sm text-slate-500">${filtered.length} verified projects in the archive.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                        <div class="space-y-6">
+                            <div>
+                                <label class="mono-tag text-slate-400 font-bold block mb-2">Search</label>
+                                <div class="relative">
+                                    <input type="text" value="${searchQuery}" oninput="handleSearch(this.value)" placeholder="Project name, tech..." class="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="mono-tag text-slate-400 font-bold block mb-2">Domain</label>
+                                <div class="space-y-1">
+                                    <button onclick="filterByDomain('All')" class="w-full text-left px-3 py-1.5 rounded-md text-xs font-medium ${activeDomainFilter==='All'?'bg-blue-50 text-blue-700 font-bold':'text-slate-600 hover:bg-slate-100'}">All Domains</button>
+                                    ${domainsList.map(d => `
+                                        <button onclick="filterByDomain('${d.name}')" class="w-full text-left px-3 py-1.5 rounded-md text-xs font-medium ${activeDomainFilter===d.name?'bg-blue-50 text-blue-700 font-bold':'text-slate-600 hover:bg-slate-100'}">
+                                            ${d.name}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-3">
+                            ${filtered.length === 0 ? `
+                                <div class="text-center py-16 bg-white rounded-2xl border border-dashed border-slate-200">
+                                    <i data-lucide="folder-open" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+                                    <p class="text-sm text-slate-500">No projects found matching criteria.</p>
+                                </div>
+                            ` : `
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    ${filtered.map(p => renderProjectCard(p)).join('')}
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDomainsView() {
+            return `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                    <h1 class="text-3xl font-extrabold text-slate-900 mb-2">Project Domains</h1>
+                    <p class="text-sm text-slate-500 mb-8">Browse major engineering fields and technology tracks.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        ${domainsList.map(d => `
+                            <div onclick="filterByDomain('${d.name}')" class="p-6 bg-white rounded-2xl border border-slate-200 card-hover cursor-pointer">
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="mono-tag text-blue-600 font-bold">${d.name}</span>
+                                    <span class="text-xs font-mono bg-slate-100 px-2 py-0.5 rounded">${d.count} Works</span>
+                                </div>
+                                <p class="text-sm text-slate-600 mb-4">${d.desc}</p>
+                                <span class="text-xs font-semibold text-slate-900 flex items-center gap-1">Explore Track &rarr;</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAboutView() {
+            return `
+                <div class="max-w-3xl mx-auto px-4 py-16 text-center">
+                    <span class="mono-tag text-blue-600 font-bold">About Platform</span>
+                    <h1 class="text-4xl font-extrabold text-slate-900 mt-2 mb-6">Bridging Academic Generations</h1>
+                    <p class="text-slate-600 leading-relaxed mb-6">
+                        Project Hub was built to centralize engineering project intelligence. Final-year students spend weeks deciding what to build—our platform provides transparent reference models, technology stacks, and direct inspiration from successful senior submissions.
+                    </p>
+                </div>
+            `;
+        }
+
+        function renderAdminView() {
+            const pending = projectsData.filter(p => p.status === 'Pending');
+            const approved = projectsData.filter(p => p.status === 'Approved');
+
+            return `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                    <div class="flex justify-between items-center mb-8">
+                        <div>
+                            <span class="mono-tag text-purple-600 font-bold">Admin Panel</span>
+                            <h1 class="text-3xl font-extrabold text-slate-900">Project Moderation</h1>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4 mb-8">
+                        <div class="bg-white p-5 rounded-xl border border-slate-200">
+                            <span class="text-xs text-slate-400 font-mono">Total Submissions</span>
+                            <div class="text-2xl font-bold text-slate-900 mt-1">${projectsData.length}</div>
+                        </div>
+                        <div class="bg-amber-50 p-5 rounded-xl border border-amber-200">
+                            <span class="text-xs text-amber-600 font-mono">Pending Review</span>
+                            <div class="text-2xl font-bold text-amber-700 mt-1">${pending.length}</div>
+                        </div>
+                        <div class="bg-emerald-50 p-5 rounded-xl border border-emerald-200">
+                            <span class="text-xs text-emerald-600 font-mono">Approved Public</span>
+                            <div class="text-2xl font-bold text-emerald-700 mt-1">${approved.length}</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                <tr>
+                                    <th class="p-4">Project</th>
+                                    <th class="p-4">Domain</th>
+                                    <th class="p-4">Lead / Guide</th>
+                                    <th class="p-4">Status</th>
+                                    <th class="p-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${projectsData.map(p => `
+                                    <tr>
+                                        <td class="p-4 font-semibold text-slate-900">${p.title}</td>
+                                        <td class="p-4 text-slate-500">${p.domain}</td>
+                                        <td class="p-4 text-xs text-slate-500">${p.teamLead} / ${p.guide}</td>
+                                        <td class="p-4">
+                                            <span class="px-2 py-0.5 text-xs rounded-full font-medium ${p.status==='Approved'?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-700'}">
+                                                ${p.status}
+                                            </span>
+                                        </td>
+                                        <td class="p-4 text-right space-x-2">
+                                            ${p.status === 'Pending' ? `
+                                                <button onclick="updateProjectStatus('${p.id}', 'Approved')" class="px-2.5 py-1 bg-emerald-600 text-white rounded text-xs">Approve</button>
+                                            ` : ''}
+                                            <button onclick="deleteProject('${p.id}')" class="px-2.5 py-1 bg-red-50 text-red-600 hover:bg-red-100 rounded text-xs">Delete</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderProjectCard(p) {
+            return `
+                <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="h-44 w-full bg-slate-100 relative overflow-hidden">
+                            <img src="${p.coverImage}" alt="${p.title}" class="w-full h-full object-cover">
+                            <span class="absolute top-3 left-3 bg-white/90 backdrop-blur px-2.5 py-1 rounded-md text-[10px] font-mono font-bold text-slate-800 uppercase tracking-wider">
+                                ${p.academicYear}
+                            </span>
+                        </div>
+                        <div class="p-5">
+                            <span class="mono-tag text-blue-600 font-bold block mb-1">${p.domain}</span>
+                            <h3 class="font-bold text-slate-900 text-base mb-2 line-clamp-1">${p.title}</h3>
+                            <p class="text-xs text-slate-500 mb-4 line-clamp-2">${p.shortDescription}</p>
+                           
+                            <div class="flex flex-wrap gap-1.5 mb-4">
+                                ${p.technologies.slice(0, 3).map(t => `<span class="px-2 py-0.5 bg-slate-100 rounded text-[11px] text-slate-600 font-mono">${t}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                        <span class="text-xs text-slate-400 font-mono">${p.teamCount} Members</span>
+                        <button onclick="openProjectModal('${p.id}')" class="mono-tag text-xs font-bold text-slate-900 hover:text-blue-600 flex items-center gap-1">
+                            View Project &rarr;
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function filterByDomain(domain) {
+            activeDomainFilter = domain;
+            navigateTo('explore');
+        }
+
+        function handleSearch(val) {
+            searchQuery = val;
+            navigateTo('explore');
+        }
+
+        function switchRole(role) {
+            currentUserRole = role;
+            document.querySelectorAll('[id^="role-"]').forEach(btn => btn.className = 'px-2 py-1 rounded text-slate-600 hover:text-black');
+            document.getElementById(`role-${role}`).className = 'px-2 py-1 rounded bg-white shadow-sm font-semibold text-slate-800';
+
+            const adminBtn = document.getElementById('admin-nav-btn');
+            if (role === 'admin') {
+                adminBtn.classList.remove('hidden');
+            } else {
+                adminBtn.classList.add('hidden');
+            }
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function toggleAuthView(view) {
+            if (view === 'register') {
+                document.getElementById('auth-login-view').classList.add('hidden');
+                document.getElementById('auth-register-view').classList.remove('hidden');
+            } else {
+                document.getElementById('auth-register-view').classList.add('hidden');
+                document.getElementById('auth-login-view').classList.remove('hidden');
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            switchRole('student');
+            closeModal('auth-modal');
+            alert('Successfully logged in!');
+        }
+
+        function openProjectModal(id) {
+            const p = projectsData.find(item => item.id === id);
+            if (!p) return;
+
+            const modalBody = document.getElementById('project-modal-content');
+            modalBody.innerHTML = `
+                <div class="space-y-6">
+                    <div class="h-64 w-full rounded-xl overflow-hidden bg-slate-100">
+                        <img src="${p.coverImage}" class="w-full h-full object-cover">
+                    </div>
+                    <div>
+                        <span class="mono-tag text-blue-600 font-bold">${p.domain} • ${p.academicYear}</span>
+                        <h2 class="text-3xl font-extrabold text-slate-900 mt-1">${p.title}</h2>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <div>
+                            <span class="text-xs text-slate-400 uppercase font-mono block">Team Lead</span>
+                            <span class="text-sm font-bold text-slate-800">${p.teamLead}</span>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-400 uppercase font-mono block">Project Guide</span>
+                            <span class="text-sm font-bold text-slate-800">${p.guide}</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Full Overview</h4>
+                        <p class="text-slate-600 text-sm leading-relaxed">${p.fullDescription}</p>
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Technologies Used</h4>
+                        <div class="flex flex-wrap gap-2">
+                            ${p.technologies.map(t => `<span class="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-mono rounded-md">${t}</span>`).join('')}
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4 pt-4 border-t border-slate-100">
+                        ${p.github ? `<a href="${p.github}" target="_blank" class="px-4 py-2 bg-black text-white text-xs font-semibold rounded-lg">View GitHub Repo</a>` : ''}
+                        ${p.demo ? `<a href="${p.demo}" target="_blank" class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg">Live Demo</a>` : ''}
+                    </div>
+                </div>
+            `;
+            openModal('project-modal');
+        }
+
+        function nextStep(stepNum) {
+            document.querySelectorAll('.form-step').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`step-${stepNum}`).classList.remove('hidden');
+            document.getElementById('submit-progress').style.width = `${(stepNum / 3) * 100}%`;
+        }
+
+        function handleProjectSubmit(e) {
+            e.preventDefault();
+            const newProj = {
+                id: 'proj-' + Date.now(),
+                title: document.getElementById('sub-title').value,
+                domain: document.getElementById('sub-domain').value,
+                academicYear: document.getElementById('sub-year').value,
+                shortDescription: document.getElementById('sub-desc').value,
+                fullDescription: document.getElementById('sub-desc').value,
+                technologies: document.getElementById('sub-tech').value.split(',').map(s => s.trim()),
+                teamCount: parseInt(document.getElementById('sub-size').value) || 1,
+                teamLead: document.getElementById('sub-lead').value,
+                guide: document.getElementById('sub-guide').value,
+                status: 'Pending',
+                coverImage: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=800&q=80'
+            };
+
+            projectsData.unshift(newProj);
+            saveData();
+            closeModal('submit-modal');
+            alert('Project submitted successfully! Pending admin approval.');
+            navigateTo('explore');
+        }
+
+        function updateProjectStatus(id, status) {
+            const p = projectsData.find(item => item.id === id);
+            if (p) {
+                p.status = status;
+                saveData();
+                navigateTo('admin');
+            }
+        }
+
+        function deleteProject(id) {
+            if (confirm('Delete this project record?')) {
+                projectsData = projectsData.filter(p => p.id !== id);
+                saveData();
+                navigateTo('admin');
+            }
+        }
+
+        window.onload = () => {
+            navigateTo('home');
+        };
+    </script>
+</body>
+</html>
